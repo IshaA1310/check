@@ -19,9 +19,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      # This repo uses SHA-256 object IDs, which actions/checkout does not support yet.
+      # A plain `git clone` detects the hash format automatically. Full history is kept
+      # so VitePress "Last updated" dates are correct.
+      - name: Checkout (SHA-256 compatible)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+            clone "https://github.com/${{ github.repository }}.git" .
+          git checkout --detach "${{ github.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
